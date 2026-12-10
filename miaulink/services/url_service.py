@@ -3,6 +3,7 @@ import string
 
 import requests
 from bs4 import BeautifulSoup
+from sqlalchemy.exc import IntegrityError
 
 
 class UrlService:
@@ -15,36 +16,42 @@ class UrlService:
         return "".join(random.choices(alphabet, k=length))
 
     def shorten(self, url):
-        urls = self.repository.load()
-        for code, info in urls.items():
-            if info["url"] == url:
-                return code
+        existing = self.repository.find_by_url(url)
+        if existing:
+            return existing.short_code
 
-        code = self.generate_code()
-        while code in urls:
+        for _ in range(20):
             code = self.generate_code()
-        urls[code] = {"url": url, "acessos": 0}
-        self.repository.save(urls)
-        return code
+            try:
+                self.repository.add(code, url)
+                self.repository.commit()
+                return code
+            except IntegrityError:
+                self.repository.rollback()
+                existing = self.repository.find_by_url(url)
+                if existing:
+                    return existing.short_code
+                if self.repository.find_by_code(code):
+                    continue
+                raise
+        raise RuntimeError("Não foi possível gerar um código curto único")
 
     def get_url(self, code):
-        info = self.repository.load().get(code)
-        return info["url"] if info else None
+        link = self.repository.find_by_code(code)
+        return link.original_url if link else None
 
     def register_access(self, code):
-        urls = self.repository.load()
-        info = urls.get(code)
-        if not info:
+        if not self.repository.find_by_code(code):
             return None
-        info["acessos"] += 1
-        self.repository.save(urls)
-        return info["url"]
+        self.repository.increment_click_count(code)
+        self.repository.commit()
+        return self.get_url(code)
 
     def history(self, limit=5):
-        return list(self.repository.load().items())[-limit:][::-1]
+        return self.repository.list_recent(limit)
 
     def all_urls(self):
-        return self.repository.load()
+        return self.repository.list_all()
 
     @staticmethod
     def fetch_title(url):

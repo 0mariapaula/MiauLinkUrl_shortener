@@ -1,3 +1,3 @@
-from .json_repository import JsonUrlRepository
+from .sql_repository import SqlLinkRepository
 
-__all__ = ["JsonUrlRepository"]
+__all__ = ["SqlLinkRepository"]

@@ -1,12 +1,14 @@
-"""Compatibility CLI for the original MiauLink command-line entry point."""
+"""Compatibility CLI that uses the same SQL persistence as the Flask app."""
 
-from miaulink.config import Config
-from miaulink.repositories.json_repository import JsonUrlRepository
+from miaulink import create_app
+from miaulink.extensions import db
+from miaulink.models import Link
 from miaulink.services.url_service import UrlService
 
 
-def _service():
-    return UrlService(JsonUrlRepository(Config.URLS_FILE))
+def _application():
+    application = create_app()
+    return application, application.extensions["url_service"]
 
 
 def gerar_codigo(tamanho=6):
@@ -14,19 +16,43 @@ def gerar_codigo(tamanho=6):
 
 
 def carregar_urls():
-    return _service().repository.load()
+    application, service = _application()
+    with application.app_context():
+        return {
+            link.short_code: {"url": link.original_url, "acessos": link.click_count}
+            for link in service.all_urls()
+        }
 
 
 def salvar_urls(urls):
-    _service().repository.save(urls)
+    application, _ = _application()
+    with application.app_context():
+        for code, info in urls.items():
+            link = db.session.scalar(db.select(Link).where(Link.short_code == code))
+            if link is None:
+                db.session.add(
+                    Link(
+                        short_code=code,
+                        original_url=info["url"],
+                        click_count=info.get("acessos", 0),
+                    )
+                )
+            else:
+                link.original_url = info["url"]
+                link.click_count = info.get("acessos", 0)
+        db.session.commit()
 
 
 def encurtar_url(url):
-    return _service().shorten(url)
+    application, service = _application()
+    with application.app_context():
+        return service.shorten(url)
 
 
 def recuperar_url(codigo):
-    return _service().get_url(codigo) or "Código não encontrado!"
+    application, service = _application()
+    with application.app_context():
+        return service.get_url(codigo) or "Código não encontrado!"
 
 
 if __name__ == "__main__":

@@ -83,7 +83,7 @@ def go_redirect(codigo):
 
 @web_bp.route("/stats")
 def stats():
-    return render_template("stats.html", urls=get_url_service().all_urls())
+    return render_template("stats.html", links=get_url_service().all_urls())
 
 
 @web_bp.route("/google6af16fcaec3b096b.html")

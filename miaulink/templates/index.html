@@ -26,10 +26,10 @@
         <h2 style="font-size:1.1rem;">Últimos links encurtados</h2>
         <table style="width:100%;background:rgba(255,255,255,0.1);color:#fff;border-radius:8px;">
             <tr><th>Código</th><th>URL</th></tr>
-            {% for cod, info in historico %}
+            {% for link in historico %}
             <tr>
-                <td><a href="{{ url_for('web.redirecionar', codigo=cod) }}" style="color:#ffb347;">{{ cod }}</a></td>
-                <td style="word-break:break-all;">{{ info['url'] }}</td>
+                <td><a href="{{ url_for('web.redirecionar', codigo=link.short_code) }}" style="color:#ffb347;">{{ link.short_code }}</a></td>
+                <td style="word-break:break-all;">{{ link.original_url }}</td>
             </tr>
             {% endfor %}
         </table>

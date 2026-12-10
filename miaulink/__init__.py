@@ -1,8 +1,11 @@
+from pathlib import Path
+
 from flask import Flask
 
 from .config import Config
-from .extensions import limiter
-from .repositories.json_repository import JsonUrlRepository
+from .extensions import db, limiter, migrate
+from .models import Link
+from .repositories.sql_repository import SqlLinkRepository
 from .services.url_service import UrlService
 
 
@@ -18,9 +21,16 @@ def create_app(config=None):
     if config:
         app.config.update(config)
 
+    database_uri = app.config.get("SQLALCHEMY_DATABASE_URI", "")
+    if database_uri.startswith("sqlite:///"):
+        database_path = Path(database_uri.removeprefix("sqlite:///"))
+        database_path.parent.mkdir(parents=True, exist_ok=True)
+
+    db.init_app(app)
+    migrate.init_app(app, db)
     limiter.init_app(app)
 
-    repository = JsonUrlRepository(app.config["URLS_FILE"])
+    repository = SqlLinkRepository()
     app.extensions["url_repository"] = repository
     app.extensions["url_service"] = UrlService(repository)
 

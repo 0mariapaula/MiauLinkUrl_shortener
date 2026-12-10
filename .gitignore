@@ -28,6 +28,7 @@ htmlcov/
 urls.json
 *.sqlite3
 *.db
+.data/
 
 # IDE and operating-system files
 .vscode/
