@@ -1,9 +1,9 @@
-import random
+import secrets
 import string
 
-import requests
-from bs4 import BeautifulSoup
 from sqlalchemy.exc import IntegrityError
+
+from ..utils.validation import is_valid_url
 
 
 class UrlService:
@@ -13,9 +13,11 @@ class UrlService:
     @staticmethod
     def generate_code(length=6):
         alphabet = string.ascii_letters + string.digits
-        return "".join(random.choices(alphabet, k=length))
+        return "".join(secrets.choice(alphabet) for _ in range(length))
 
     def shorten(self, url):
+        if not is_valid_url(url):
+            raise ValueError("URL inválida")
         existing = self.repository.find_by_url(url)
         if existing:
             return existing.short_code
@@ -52,14 +54,3 @@ class UrlService:
 
     def all_urls(self):
         return self.repository.list_all()
-
-    @staticmethod
-    def fetch_title(url):
-        try:
-            response = requests.get(url, timeout=2)
-            soup = BeautifulSoup(response.text, "html.parser")
-            if soup.title and soup.title.string:
-                return soup.title.string.strip()
-        except Exception:
-            pass
-        return url

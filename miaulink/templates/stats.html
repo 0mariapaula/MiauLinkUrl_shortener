@@ -14,5 +14,9 @@
         {% endfor %}
     </table>
     <a href="{{ url_for('web.index') }}" style="display:inline-block;margin-top:1.5rem;color:#ffb347;">Voltar</a>
+    <form method="post" action="{{ url_for('web.admin_logout') }}" style="margin-top:1rem;">
+        {{ logout_form.hidden_tag() }}
+        {{ logout_form.submit() }}
+    </form>
 </div>
 {% endblock %}

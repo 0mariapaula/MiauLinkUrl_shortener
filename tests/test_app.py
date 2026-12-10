@@ -1,9 +1,8 @@
 import json
 import unittest
 from pathlib import Path
-from tempfile import TemporaryDirectory
 from unittest.mock import patch
-
+from tempfile import TemporaryDirectory
 from sqlalchemy.exc import IntegrityError
 
 from miaulink import create_app
@@ -22,6 +21,7 @@ class DatabaseTestCase(unittest.TestCase):
             {
                 "TESTING": True,
                 "RATELIMIT_ENABLED": False,
+                "WTF_CSRF_ENABLED": False,
                 "SQLALCHEMY_DATABASE_URI": f"sqlite:///{database_file.as_posix()}",
             }
         )
@@ -53,9 +53,7 @@ class UrlShortenerTestCase(DatabaseTestCase):
             self.assertEqual(asset_response.status_code, 200)
             asset_response.close()
 
-    @patch("miaulink.services.url_service.requests.get")
-    def test_shorten_preview_redirect_and_access_count(self, requests_get):
-        requests_get.return_value.text = "<html><title>Exemplo</title></html>"
+    def test_shorten_preview_redirect_and_access_count(self):
         original_url = "https://www.exemplo.com"
 
         response = self.client.post("/", data={"url": original_url})
@@ -70,8 +68,7 @@ class UrlShortenerTestCase(DatabaseTestCase):
 
         preview = self.client.get(f"/{link.short_code}")
         self.assertEqual(preview.status_code, 200)
-        self.assertIn("Exemplo", preview.get_data(as_text=True))
-        requests_get.assert_called_once_with(original_url, timeout=2)
+        self.assertIn("www.exemplo.com", preview.get_data(as_text=True))
 
         qr_code = self.client.get("/qr?url=https://www.exemplo.com")
         self.assertEqual(qr_code.status_code, 200)
@@ -83,9 +80,7 @@ class UrlShortenerTestCase(DatabaseTestCase):
         db.session.expire_all()
         self.assertEqual(self.links()[0].click_count, 1)
 
-        stats = self.client.get("/stats")
-        self.assertEqual(stats.status_code, 200)
-        self.assertIn(b"1", stats.data)
+        self.assertEqual(self.client.get("/stats").status_code, 403)
 
     def test_invalid_url_and_unknown_code(self):
         response = self.client.post("/", data={"url": "not-a-url"})
