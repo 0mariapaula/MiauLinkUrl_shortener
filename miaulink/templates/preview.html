@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Preview do Destino{% endblock %}
+{% block content %}
+<div class="container">
+    <h1>Preview do Destino</h1>
+    <p><b>Título:</b> {{ titulo }}</p>
+    <p><b>URL:</b> <a href="{{ url_destino }}" target="_blank">{{ url_destino }}</a></p>
+    <form method="post" action="{{ url_for('web.go_redirect', codigo=codigo) }}">
+        <button type="submit">Prosseguir para o site</button>
+    </form>
+    <a href="{{ url_for('web.index') }}" style="display:inline-block;margin-top:1.5rem;color:#ffb347;">Voltar</a>
+</div>
+{% endblock %}

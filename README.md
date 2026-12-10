@@ -2,57 +2,70 @@
 
 # MiauLink 🐾
 
-Encurtador de URLs temático de gatos, feito com Python + Flask!
+Encurtador de URLs temático de gatos, desenvolvido com Python e Flask.
 
 ## Funcionalidades
-- Encurta qualquer URL de forma simples e rápida
-- Visual moderno, responsivo e com mascote de gato
-- Dark mode e light mode
-- Histórico dos últimos links encurtados
-- Preview do destino antes do redirecionamento
-- Geração de QR Code para cada link
-- Proteção contra flood (rate limit por IP)
-- Validação de URL (só aceita links válidos)
-- Bloqueio de preview para IPs internos (protege contra SSRF)
-- Escrita atômica do arquivo de dados (evita corrupção)
 
-## Como rodar localmente
-1. **Pré-requisitos:**
-   - Python 3.8+
-   - Instale as dependências:
-     ```
-     pip install flask flask-limiter validators qrcode[pil] requests beautifulsoup4
-     ```
-2. **Execute o app:**
-   ```
-   python app.py
-   ```
-3. **Acesse:**
-   - No seu computador: http://127.0.0.1:5000
-   - Em outros dispositivos da rede: http://<seu-ip-local>:5000
+- Encurtamento e reutilização de URLs já cadastradas.
+- Interface responsiva com mascote, tema claro e tema escuro.
+- Histórico dos últimos links encurtados.
+- Preview do destino antes do redirecionamento.
+- Geração de QR Code.
+- Rate limit por IP.
+- Validação básica de URLs HTTP e HTTPS.
+- Contagem de acessos.
+- Persistência local em JSON.
 
-## Estrutura do Projeto
-- `app.py` — Backend Flask e lógica principal
-- `static/style.css` — Visual e responsividade
-- `static/gatoprinci.png` — Mascote principal
-- `static/iconnovo.png` — Favicon e ícone do site
-- `urls.json` — Banco de dados simples dos links
+## Estrutura
+
+```text
+miaulink/
+├── config.py                 # caminhos e configurações
+├── extensions.py             # extensões Flask
+├── repositories/             # persistência em JSON
+├── routes/                   # Blueprints e endpoints HTTP
+├── services/                 # regras de negócio
+├── templates/                # páginas Jinja2
+└── utils/                    # validações e utilitários
+```
+
+`app.py` permanece como ponto de entrada compatível e usa `create_app()`.
+`main.py` permanece como uma interface CLI de compatibilidade, reutilizando o
+serviço e o repositório da aplicação Flask.
+
+## Execução local
+
+No PowerShell:
+
+```powershell
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+python -c "from app import app; app.run(host='127.0.0.1', port=5000)"
+```
+
+Acesse `http://127.0.0.1:5000`.
+
+O comando acima mantém a aplicação acessível somente localmente.
+
+## Testes
+
+```powershell
+python -m unittest discover -s tests -v
+python -m pip check
+```
+
+Os testes usam arquivos JSON temporários e simulam as requisições externas do
+preview. O `urls.json` local não é alterado pelos testes.
+
+## Dados locais
+
+O arquivo `urls.json` é usado somente como armazenamento local durante esta
+etapa e não deve ser versionado. A persistência continua sendo baseada em JSON;
+uma migração para banco de dados pertence a uma etapa futura.
 
 ## Segurança
-- Validação de URL e bloqueio de links maliciosos
-- Rate limit para evitar spam
-- Preview protegido contra SSRF
-- Arquivo de dados salvo de forma segura
 
-## Licença
-MIT
-
-## Contato e Suporte
-
-- Desenvolvedora: Maria Paula Ferreira Lins
-- WhatsApp: 82 981274764
-
-Se encontrar algum problema ou tiver sugestões, entre em contato pelo WhatsApp acima!
-
----
-Feito com carinho e muitos miaus por Maria Paula.
+O projeto ainda possui limitações conhecidas no preview, no armazenamento em
+memória do rate limit, na ausência de autenticação para estatísticas e no uso do
+servidor de desenvolvimento. Esses pontos permanecem documentados para fases
+posteriores e não foram ampliados nesta refatoração.

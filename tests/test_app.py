@@ -1,10 +1,10 @@
-import re
+import json
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
-import app as app_module
+from miaulink import create_app
 
 
 class UrlShortenerTestCase(unittest.TestCase):
@@ -13,43 +13,76 @@ class UrlShortenerTestCase(unittest.TestCase):
         self.addCleanup(self.temp_dir.cleanup)
         self.urls_file = Path(self.temp_dir.name) / "urls.json"
         self.urls_file.write_text("{}", encoding="utf-8")
-        self.urls_file_patch = patch.object(app_module, "URLS_FILE", str(self.urls_file))
-        self.urls_file_patch.start()
-        self.addCleanup(self.urls_file_patch.stop)
-        self.client = app_module.app.test_client()
-        self.client.application.testing = True
+        self.app = create_app(
+            {
+                "TESTING": True,
+                "RATELIMIT_ENABLED": False,
+                "URLS_FILE": str(self.urls_file),
+            }
+        )
+        self.client = self.app.test_client()
 
-    def test_homepage_loads(self):
+    def read_urls(self):
+        return json.loads(self.urls_file.read_text(encoding="utf-8"))
+
+    def test_homepage_loads_with_static_assets(self):
         response = self.client.get("/")
         self.assertEqual(response.status_code, 200)
         self.assertIn(b"MiauLink", response.data)
 
-    @patch("app.requests.get")
-    def test_url_shorten_preview_and_redirect(self, requests_get):
-        requests_get.return_value.text = "<html><title>Exemplo</title></html>"
+        asset = self.client.get("/static/style.css")
+        self.assertEqual(asset.status_code, 200)
+        asset.close()
 
-        response = self.client.post("/", data={"url": "https://www.exemplo.com"})
+        mascot = self.client.get("/static/gatoprinci.png")
+        self.assertEqual(mascot.status_code, 200)
+        mascot.close()
+
+    @patch("miaulink.services.url_service.requests.get")
+    def test_shorten_preview_redirect_and_access_count(self, requests_get):
+        requests_get.return_value.text = "<html><title>Exemplo</title></html>"
+        original_url = "https://www.exemplo.com"
+
+        response = self.client.post("/", data={"url": original_url})
         self.assertEqual(response.status_code, 200)
         self.assertIn(b"URL encurtada", response.data)
 
-        match = re.search(rb":5000/([a-zA-Z0-9]{6})", response.data)
-        self.assertIsNotNone(match)
-        code = match.group(1).decode()
+        urls = self.read_urls()
+        self.assertEqual(len(urls), 1)
+        code = next(iter(urls))
 
-        preview_response = self.client.get(f"/{code}")
-        self.assertEqual(preview_response.status_code, 200)
-        self.assertIn(b"Exemplo", preview_response.data)
-        requests_get.assert_called_once_with("https://www.exemplo.com", timeout=2)
+        repeated = self.client.post("/", data={"url": original_url})
+        self.assertEqual(repeated.status_code, 200)
+        self.assertEqual(len(self.read_urls()), 1)
+        self.assertIn(code, repeated.get_data(as_text=True))
+
+        preview = self.client.get(f"/{code}")
+        self.assertEqual(preview.status_code, 200)
+        self.assertIn("Exemplo", preview.get_data(as_text=True))
+        requests_get.assert_called_once_with(original_url, timeout=2)
+
+        qr_code = self.client.get("/qr?url=https://www.exemplo.com")
+        self.assertEqual(qr_code.status_code, 200)
+        self.assertEqual(qr_code.mimetype, "image/png")
 
         redirect_response = self.client.post(f"/{code}/go", follow_redirects=False)
         self.assertEqual(redirect_response.status_code, 302)
-        self.assertIn("https://www.exemplo.com", redirect_response.headers["Location"])
+        self.assertEqual(redirect_response.headers["Location"], original_url)
+        self.assertEqual(self.read_urls()[code]["acessos"], 1)
+
+        stats = self.client.get("/stats")
+        self.assertEqual(stats.status_code, 200)
+        self.assertIn(b"1", stats.data)
 
     def test_invalid_url_is_rejected_without_persisting(self):
         response = self.client.post("/", data={"url": "not-a-url"})
         self.assertEqual(response.status_code, 200)
         self.assertIn(b"URL", response.data)
-        self.assertEqual(self.urls_file.read_text(encoding="utf-8"), "{}")
+        self.assertEqual(self.read_urls(), {})
+
+    def test_unknown_code_returns_not_found(self):
+        response = self.client.get("/missing")
+        self.assertEqual(response.status_code, 404)
 
 
 if __name__ == "__main__":

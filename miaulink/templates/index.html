@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+        <h1 style="display:flex;align-items:center;gap:0.5rem;">
+            <img src="{{ url_for('static', filename='iconnovo.png') }}" alt="MiauLink" style="height:2.2rem;vertical-align:middle;">
+            <span>MiauLink</span>
+        </h1>
+        <button onclick="toggleDark()" style="margin-left:1rem;font-size:1.1rem;">🌙</button>
+    </div>
+    <form method="post">
+        <input type="text" name="url" placeholder="Cole sua URL aqui" required>
+        <button type="submit">Encurtar</button>
+    </form>
+    {% if erro %}<div class="msg-erro fade-in">{{ erro }}</div>{% endif %}
+    {% if short_url %}
+    <div class="msg-sucesso fade-in">
+        URL encurtada: <a href="{{ short_url }}" target="_blank">{{ short_url }}</a>
+        <br><br>
+        <img src="{{ url_for('web.qr_code', url=short_url) }}" alt="QR Code" style="margin-top:0.5rem;max-width:120px;">
+        <div style="font-size:0.9rem;margin-top:0.3rem;">Escaneie para acessar</div>
+    </div>
+    {% endif %}
+    {% if historico %}
+    <div style="margin-top:2rem;text-align:left;">
+        <h2 style="font-size:1.1rem;">Últimos links encurtados</h2>
+        <table style="width:100%;background:rgba(255,255,255,0.1);color:#fff;border-radius:8px;">
+            <tr><th>Código</th><th>URL</th></tr>
+            {% for cod, info in historico %}
+            <tr>
+                <td><a href="{{ url_for('web.redirecionar', codigo=cod) }}" style="color:#ffb347;">{{ cod }}</a></td>
+                <td style="word-break:break-all;">{{ info['url'] }}</td>
+            </tr>
+            {% endfor %}
+        </table>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

@@ -1,50 +1,43 @@
-import json
-import random
-import string
+"""Compatibility CLI for the original MiauLink command-line entry point."""
+
+from miaulink.config import Config
+from miaulink.repositories.json_repository import JsonUrlRepository
+from miaulink.services.url_service import UrlService
+
+
+def _service():
+    return UrlService(JsonUrlRepository(Config.URLS_FILE))
+
 
 def gerar_codigo(tamanho=6):
-    return ''.join(random.choices(string.ascii_letters + string.digits, k=tamanho))
+    return UrlService.generate_code(tamanho)
+
 
 def carregar_urls():
-    try:
-        with open("urls.json", "r") as f:
-            conteudo = f.read().strip()
-            if not conteudo:  
-                return {}
-            return json.loads(conteudo)
-    except (FileNotFoundError, json.JSONDecodeError):
-        return {}
+    return _service().repository.load()
 
 
 def salvar_urls(urls):
-    with open("urls.json", "w") as f:
-        json.dump(urls, f, indent=4)
+    _service().repository.save(urls)
+
 
 def encurtar_url(url):
-    urls = carregar_urls()
-    for cod, original in urls.items():
-        if original == url:
-            return cod
-    codigo = gerar_codigo()
-    while codigo in urls:
-        codigo = gerar_codigo()
-    urls[codigo] = url
-    salvar_urls(urls)
-    return codigo
+    return _service().shorten(url)
+
 
 def recuperar_url(codigo):
-    urls = carregar_urls()
-    return urls.get(codigo, "Código não encontrado!")
+    return _service().get_url(codigo) or "Código não encontrado!"
+
 
 if __name__ == "__main__":
     print("===== ENCURTADOR DE URL =====")
     escolha = input("Digite '1' para encurtar ou '2' para recuperar URL: ")
 
-    if escolha == '1':
+    if escolha == "1":
         url_longa = input("Digite a URL: ")
         codigo = encurtar_url(url_longa)
         print(f"URL encurtada: http://meusite.com/{codigo}")
-    elif escolha == '2':
+    elif escolha == "2":
         codigo_input = input("Digite o código para recuperar a URL: ")
         print(f"URL original: {recuperar_url(codigo_input)}")
     else:

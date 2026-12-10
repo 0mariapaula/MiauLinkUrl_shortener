@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Estatísticas{% endblock %}
+{% block content %}
+<div class="container">
+    <h1>Estatísticas de Acesso</h1>
+    <table style="width:100%;background:rgba(255,255,255,0.1);color:#fff;border-radius:8px;">
+        <tr><th>Código</th><th>URL</th><th>Acessos</th></tr>
+        {% for cod, info in urls.items() %}
+        <tr>
+            <td><a href="{{ url_for('web.redirecionar', codigo=cod) }}" style="color:#ffb347;">{{ cod }}</a></td>
+            <td style="word-break:break-all;">{{ info['url'] }}</td>
+            <td style="text-align:center;">{{ info['acessos'] }}</td>
+        </tr>
+        {% endfor %}
+    </table>
+    <a href="{{ url_for('web.index') }}" style="display:inline-block;margin-top:1.5rem;color:#ffb347;">Voltar</a>
+</div>
+{% endblock %}
