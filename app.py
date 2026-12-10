@@ -17,14 +17,17 @@ from flask import Flask, request, redirect, render_template_string
 from flask_limiter import Limiter
 from flask_limiter.util import get_remote_address
 
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+URLS_FILE = os.path.join(BASE_DIR, "urls.json")
+
 
 def gerar_codigo(tamanho=6):
     return ''.join(random.choices(string.ascii_letters + string.digits, k=tamanho))
 
 def carregar_urls():
-    if not os.path.exists("urls.json"):
+    if not os.path.exists(URLS_FILE):
         return {}
-    with open("urls.json", "r") as f:
+    with open(URLS_FILE, "r", encoding="utf-8") as f:
         conteudo = f.read().strip()
         if not conteudo:
             return {}
@@ -38,11 +41,12 @@ def carregar_urls():
 def salvar_urls(urls):
     import tempfile
     import shutil
-    temp_fd, temp_path = tempfile.mkstemp(dir=".", prefix="urls_", suffix=".tmp")
+    temp_dir = os.path.dirname(URLS_FILE)
+    temp_fd, temp_path = tempfile.mkstemp(dir=temp_dir, prefix="urls_", suffix=".tmp")
     try:
-        with os.fdopen(temp_fd, "w") as f:
+        with os.fdopen(temp_fd, "w", encoding="utf-8") as f:
             json.dump(urls, f, indent=4)
-        shutil.move(temp_path, "urls.json")
+        shutil.move(temp_path, URLS_FILE)
     finally:
         if os.path.exists(temp_path):
             os.remove(temp_path)
