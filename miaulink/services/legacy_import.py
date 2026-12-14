@@ -95,7 +95,9 @@ class LegacyImportService:
                         db.select(Link).where(Link.short_code == record.short_code)
                     )
                     existing_url = db.session.scalar(
-                        db.select(Link).where(Link.original_url == record.original_url)
+                        db.select(Link).where(
+                            Link.original_url == record.original_url, Link.owner_id.is_(None)
+                        )
                     )
 
                     if existing_code:

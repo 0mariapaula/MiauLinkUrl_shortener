@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Criar conta{% endblock %}
+{% block content %}
+<div class="container">
+    <h1>Criar conta</h1>
+    <p>Use apenas um nome de usuário. A senha deve ter pelo menos 12 caracteres.</p>
+    <form method="post">
+        {{ form.hidden_tag() }}
+        {{ form.username.label }}
+        {{ form.username(autocomplete="username") }}
+        {{ form.password.label }}
+        {{ form.password(autocomplete="new-password") }}
+        <button type="submit">Criar conta</button>
+    </form>
+    {% if erro %}<div class="msg-erro fade-in">{{ erro }}</div>{% endif %}
+    <a href="{{ url_for('web.user_login') }}" style="display:inline-block;margin-top:1.5rem;color:#ffb347;">Já tenho uma conta</a>
+</div>
+{% endblock %}

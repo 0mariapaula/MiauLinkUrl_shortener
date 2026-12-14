@@ -62,6 +62,79 @@ class SecurityTestCase(unittest.TestCase):
             self.assertFalse(is_valid_url(url), url)
         self.assertTrue(is_valid_url("https://example.com/path"))
 
+    def test_personal_forms_csrf_and_ownership(self):
+        from miaulink.models import Link
+
+        def post(path, form_path, **data):
+            return self.client.post(path, data={**data, "csrf_token": self.csrf(form_path)})
+
+        self.assertEqual(post('/register', '/register', username='alice', password='test-password-123').status_code, 302)
+        self.assertEqual(post('/links/new', '/links/new', url='https://example.com').status_code, 302)
+        with self.app.app_context():
+            link = db.session.scalar(db.select(Link))
+            link_id, code = link.id, link.short_code
+        dashboard = self.client.get('/dashboard').get_data(as_text=True)
+        form = re.search(r'<form[^>]*action="/links/\d+/deactivate".*?</form>', dashboard, re.S).group(0)
+        self.assertIn('name="csrf_token"', form)
+        self.assertIn('data-copy-url=', dashboard)
+        self.assertEqual(self.client.post(f'/links/{link_id}/deactivate').status_code, 400)
+        self.assertEqual(post(f'/links/{link_id}/deactivate', '/dashboard').status_code, 302)
+        self.assertEqual(self.client.get(f'/{code}').status_code, 410)
+        self.assertEqual(post(f'/links/{link_id}/reactivate', '/dashboard').status_code, 302)
+        self.assertEqual(self.client.post(f'/{code}/go').status_code, 400)
+        self.assertEqual(post(f'/{code}/go', f'/{code}').status_code, 302)
+        # GET falls through to the generic code route; it must not log out.
+        self.assertEqual(self.client.get('/logout').status_code, 404)
+        self.assertEqual(self.client.get('/dashboard').status_code, 200)
+        self.assertEqual(post('/logout', '/dashboard').status_code, 302)
+        self.assertEqual(self.client.get('/dashboard').status_code, 403)
+        self.assertEqual(post('/login', '/login', username='alice', password='wrong').status_code, 200)
+        self.assertEqual(post('/login', '/login', username='alice', password='test-password-123').status_code, 302)
+        post('/logout', '/dashboard')
+        post('/register', '/register', username='bruna', password='test-password-123')
+        for suffix in ['qr', 'stats']:
+            self.assertEqual(self.client.get(f'/links/{link_id}/{suffix}').status_code, 404)
+        for suffix in ['deactivate', 'reactivate']:
+            self.assertEqual(post(f'/links/{link_id}/{suffix}', '/dashboard').status_code, 404)
+        self.assertEqual(self.client.get('/stats').status_code, 403)
+
+    def test_home_qr_is_scoped_to_existing_short_code(self):
+        from miaulink.models import Link
+        response = self.client.post('/', data={'url': 'https://example.com', 'csrf_token': self.csrf()})
+        self.assertEqual(response.status_code, 200)
+        with self.app.app_context():
+            code = db.session.scalar(db.select(Link.short_code))
+        self.assertIn('/qr?code=', response.get_data(as_text=True))
+        self.assertEqual(self.client.get('/qr', query_string={'code': code}).mimetype, 'image/png')
+        self.assertEqual(self.client.get('/qr?code=missing').status_code, 404)
+        self.assertEqual(self.client.get('/qr?url=http://127.0.0.1/admin').status_code, 400)
+
+    def test_revoked_admin_and_missing_user_sessions_are_denied(self):
+        with self.app.app_context():
+            admin = db.session.scalar(db.select(AdminUser))
+            admin_id = admin.id
+            admin.is_active = False
+            db.session.commit()
+        with self.client.session_transaction() as state:
+            state['admin_id'] = admin_id
+            state['user_id'] = 999999
+        self.assertEqual(self.client.get('/stats').status_code, 403)
+        self.assertEqual(self.client.get('/dashboard').status_code, 403)
+
+    def test_login_rate_limit_and_blocked_destinations(self):
+        from miaulink.models import Link
+        token = self.csrf('/login')
+        responses = [self.client.post('/login', data={'username': 'missing', 'password': 'wrong', 'csrf_token': token}) for _ in range(6)]
+        self.assertEqual(responses[-1].status_code, 429)
+        with self.app.app_context():
+            db.session.add(Link(short_code='unsafe', original_url='http://127.0.0.1/private'))
+            db.session.commit()
+        token = self.csrf()
+        self.assertEqual(self.client.get('/unsafe').status_code, 403)
+        self.assertEqual(self.client.post('/unsafe/go', data={'csrf_token': token}).status_code, 403)
+        with self.app.app_context():
+            self.assertEqual(db.session.scalar(db.select(Link.click_count)), 0)
+
     def test_csrf_is_required_for_post_forms(self):
         without_token = self.client.post("/", data={"url": "https://example.com"})
         self.assertEqual(without_token.status_code, 400)

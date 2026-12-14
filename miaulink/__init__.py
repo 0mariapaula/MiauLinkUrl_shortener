@@ -1,5 +1,5 @@
-from pathlib import Path
 import secrets
+from pathlib import Path
 
 import click
 from flask import Flask, render_template
@@ -7,7 +7,7 @@ from werkzeug.security import generate_password_hash
 
 from .config import Config
 from .extensions import csrf, db, limiter, migrate
-from .models import AdminUser, Link
+from .models import AdminUser
 from .repositories.sql_repository import SqlLinkRepository
 from .services.url_service import UrlService
 from .utils.validation import is_valid_url

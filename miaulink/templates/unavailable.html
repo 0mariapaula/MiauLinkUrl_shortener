@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Link indisponível{% endblock %}
+{% block content %}
+<div class="container">
+    <h1>Link indisponível</h1>
+    <p>Este link está {{ reason }} e não pode ser acessado.</p>
+    <a href="{{ url_for('web.index') }}" style="color:#ffb347;">Voltar</a>
+</div>
+{% endblock %}

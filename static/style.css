@@ -1,3 +1,8 @@
+/* Preserve the palette while containing wide personal-link tables. */
+*, *::before, *::after { box-sizing: border-box; }
+.container { max-width: min(540px, calc(100% - 2rem)); }
+.table-scroll { overflow-x: auto; }
+:focus-visible { outline: 3px solid #c4681e; outline-offset: 3px; }
 /* Tabela de histórico clara */
 .container table {
     width: 100%;
@@ -127,7 +132,7 @@ body {
     padding: 3.5rem 2.5rem 2.5rem 2.5rem;
     margin: 40px auto 0 auto;
     width: 100%;
-    max-width: 540px;
+    max-width: min(540px, calc(100% - 2rem));
     text-align: center;
     position: relative;
     z-index: 3;

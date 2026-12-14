@@ -1,7 +1,6 @@
 import ipaddress
 from urllib.parse import urlsplit
 
-
 ALLOWED_SCHEMES = {"http", "https"}
 MAX_URL_LENGTH = 2048
 

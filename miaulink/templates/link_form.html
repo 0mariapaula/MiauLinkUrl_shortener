@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Novo link{% endblock %}
+{% block content %}
+<div class="container">
+    <h1>Novo link</h1>
+    <form method="post">
+        {{ form.hidden_tag() }}
+        {{ form.url.label }}
+        {{ form.url(placeholder="URL original", required=True) }}
+        {{ form.custom_code.label }}
+        {{ form.custom_code(placeholder="Código personalizado (opcional)") }}
+        {{ form.expires_at.label }}
+        {{ form.expires_at(placeholder="AAAA-MM-DDTHH:MM (opcional)", type="datetime-local") }}
+        <small>Informe a expiração em UTC.</small>
+        <button type="submit">Criar link</button>
+    </form>
+    {% if erro %}<div class="msg-erro fade-in">{{ erro }}</div>{% endif %}
+    <a href="{{ url_for('web.dashboard') }}" style="display:inline-block;margin-top:1.5rem;color:#ffb347;">Voltar ao painel</a>
+</div>
+{% endblock %}

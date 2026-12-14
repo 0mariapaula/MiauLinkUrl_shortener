@@ -1,15 +1,15 @@
 import json
 import unittest
 from pathlib import Path
-from unittest.mock import patch
 from tempfile import TemporaryDirectory
+from unittest.mock import patch
+
 from sqlalchemy.exc import IntegrityError
 
 from miaulink import create_app
 from miaulink.extensions import db
 from miaulink.models import Link
 from miaulink.services.legacy_import import LegacyImportError, LegacyImportService
-from miaulink.services.url_service import UrlService
 
 
 class DatabaseTestCase(unittest.TestCase):

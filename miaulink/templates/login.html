@@ -2,7 +2,7 @@
 {% block title %}Acesso administrativo{% endblock %}
 {% block content %}
 <div class="container">
-    <h1>Acesso administrativo</h1>
+    <h1>{% if admin %}Acesso administrativo{% else %}Entrar no MiauLink{% endif %}</h1>
     <form method="post">
         {{ form.hidden_tag() }}
         <label for="username">Usuário</label>
@@ -12,6 +12,7 @@
         <button type="submit">Entrar</button>
     </form>
     {% if erro %}<div class="msg-erro fade-in">{{ erro }}</div>{% endif %}
+    {% if not admin %}<p>Não possui conta? <a href="{{ url_for('web.register') }}">Cadastre-se</a></p>{% endif %}
     <a href="{{ url_for('web.index') }}" style="display:inline-block;margin-top:1.5rem;color:#ffb347;">Voltar</a>
 </div>
 {% endblock %}

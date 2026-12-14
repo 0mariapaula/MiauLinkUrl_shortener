@@ -1,7 +1,6 @@
 import os
 from pathlib import Path
 
-
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 LOCAL_DATA_DIR = PROJECT_ROOT / ".data"
 DEFAULT_DATABASE_URL = f"sqlite:///{(LOCAL_DATA_DIR / 'miaulink.sqlite3').as_posix()}"
@@ -21,6 +20,7 @@ class Config:
     WTF_CSRF_TIME_LIMIT = 3600
     BASE_URL = os.getenv("BASE_URL", "http://127.0.0.1:5000").rstrip("/")
     MAX_URL_LENGTH = 2048
+    LINKS_PER_PAGE = 10
     RATELIMIT_DEFAULT = ["100 per hour"]
     RATELIMIT_STORAGE_URI = os.getenv("RATELIMIT_STORAGE_URI", "memory://")
     RATELIMIT_HEADERS_ENABLED = True

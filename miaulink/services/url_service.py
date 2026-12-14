@@ -1,5 +1,6 @@
 import secrets
 import string
+from datetime import datetime, timezone
 
 from sqlalchemy.exc import IntegrityError
 
@@ -7,6 +8,11 @@ from ..utils.validation import is_valid_url
 
 
 class UrlService:
+    RESERVED_CODES = {
+        "admin", "dashboard", "login", "logout", "register", "links", "qr", "my-stats",
+        "robots.txt", "sitemap.xml", "stats", "static", "google6af16fcaec3b096b.html",
+    }
+
     def __init__(self, repository):
         self.repository = repository
 
@@ -15,24 +21,45 @@ class UrlService:
         alphabet = string.ascii_letters + string.digits
         return "".join(secrets.choice(alphabet) for _ in range(length))
 
-    def shorten(self, url):
+    @classmethod
+    def validate_custom_code(cls, code):
+        return (
+            code is None
+            or (
+                3 <= len(code) <= 32
+                and code.isascii()
+                and all(character.isalnum() or character in "-_" for character in code)
+                and code.lower() not in cls.RESERVED_CODES
+            )
+        )
+
+    def shorten(self, url, owner_id=None, custom_code=None, expires_at=None):
         if not is_valid_url(url):
             raise ValueError("URL inválida")
-        existing = self.repository.find_by_url(url)
-        if existing:
+        if not self.validate_custom_code(custom_code):
+            raise ValueError("Código personalizado inválido")
+        if custom_code and self.repository.find_by_code(custom_code):
+            raise ValueError("Código personalizado indisponível")
+
+        # Deduplication is scoped to the owner. Legacy anonymous links are also
+        # scoped to owner_id=None and are never reused across authenticated users.
+        existing = self.repository.find_by_url(url, owner_id=owner_id)
+        if self._can_reuse(existing, custom_code, expires_at):
             return existing.short_code
 
         for _ in range(20):
-            code = self.generate_code()
+            code = custom_code or self.generate_code()
             try:
-                self.repository.add(code, url)
+                self.repository.add(code, url, owner_id=owner_id, expires_at=expires_at)
                 self.repository.commit()
                 return code
             except IntegrityError:
                 self.repository.rollback()
-                existing = self.repository.find_by_url(url)
-                if existing:
+                existing = self.repository.find_by_url(url, owner_id=owner_id)
+                if self._can_reuse(existing, custom_code, expires_at):
                     return existing.short_code
+                if custom_code:
+                    raise ValueError("Código personalizado indisponível")
                 if self.repository.find_by_code(code):
                     continue
                 raise
@@ -42,12 +69,19 @@ class UrlService:
         link = self.repository.find_by_code(code)
         return link.original_url if link else None
 
+    def get_link(self, code):
+        return self.repository.find_by_code(code)
+
     def register_access(self, code):
-        if not self.repository.find_by_code(code):
-            return None
-        self.repository.increment_click_count(code)
-        self.repository.commit()
-        return self.get_url(code)
+        return self.repository.record_access(code, datetime.now(timezone.utc).date())
+
+    @staticmethod
+    def _can_reuse(link, custom_code, expires_at):
+        # Do not silently discard a requested expiration or reuse unavailable links.
+        return (
+            link is not None and custom_code is None and expires_at is None
+            and link.is_active and link.expires_at is None
+        )
 
     def history(self, limit=5):
         return self.repository.list_recent(limit)
