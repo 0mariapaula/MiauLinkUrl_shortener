@@ -50,7 +50,7 @@ MIT
 ## Contato e Suporte
 
 - Desenvolvedora: Maria Paula Ferreira Lins
-- WhatsApp: 82 981274764
+- WhatsApp: 82 988251663
 
 Se encontrar algum problema ou tiver sugestões, entre em contato pelo WhatsApp acima!
 
