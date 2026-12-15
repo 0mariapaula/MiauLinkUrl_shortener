@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Estatísticas do link{% endblock %}
+{% block content %}
+<div class="container">
+    <h1>Estatísticas de {{ link.short_code }}</h1>
+    <p>Total de acessos: <strong>{{ link.click_count }}</strong></p>
+    <table style="width:100%;background:rgba(255,255,255,0.1);color:#fff;border-radius:8px;">
+        <tr><th>Dia</th><th>Acessos</th></tr>
+        {% for stat in daily %}<tr><td>{{ stat.stat_date }}</td><td>{{ stat.access_count }}</td></tr>{% endfor %}
+    </table>
+    <a href="{{ url_for('web.dashboard') }}" style="display:inline-block;margin-top:1.5rem;color:#ffb347;">Voltar</a>
+</div>
+{% endblock %}

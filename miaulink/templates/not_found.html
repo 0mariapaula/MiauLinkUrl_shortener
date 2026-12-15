@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}404 - Não encontrado{% endblock %}
+{% block content %}
+<div class="container" style="text-align:center;">
+    <h1 style="font-size:3rem;">404</h1>
+    <div style="font-size:2rem;margin-bottom:1rem;">Código não encontrado!</div>
+    <div style="font-size:1.2rem;">Oops! O link que você tentou acessar não existe ou já expirou.<br>Que tal encurtar uma nova URL?</div>
+    <div style="font-size:4rem;margin:1.5rem 0;">🤔🔗</div>
+    <a href="{{ url_for('web.index') }}" style="color:#ffb347;font-size:1.1rem;">Voltar para a página inicial</a>
+</div>
+{% endblock %}

@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+        <h1 style="display:flex;align-items:center;gap:0.5rem;">
+            <img src="{{ url_for('static', filename='iconnovo.png') }}" alt="MiauLink" style="height:2.2rem;vertical-align:middle;">
+            <span>MiauLink</span>
+        </h1>
+        <button onclick="toggleDark()" aria-label="Alternar tema claro e escuro" style="margin-left:1rem;font-size:1.1rem;">🌙</button>
+    </div>
+    <p><a href="{{ url_for('web.user_login') }}">Entrar</a> · <a href="{{ url_for('web.register') }}">Criar conta</a></p>
+    <form method="post">
+        {{ form.hidden_tag() }}
+        {{ form.url.label }}
+        {{ form.url(placeholder="Cole sua URL aqui", required=True) }}
+        <button type="submit">Encurtar</button>
+    </form>
+    {% if erro %}<div class="msg-erro fade-in">{{ erro }}</div>{% endif %}
+    {% if short_url %}
+    <div class="msg-sucesso fade-in">
+        URL encurtada: <a href="{{ short_url }}" target="_blank" rel="noopener noreferrer">{{ short_url }}</a>
+        <br><br>
+        <img src="{{ url_for('web.qr_code', code=short_url.rsplit('/', 1)[-1]) }}" alt="QR Code" style="margin-top:0.5rem;max-width:120px;">
+        <div style="font-size:0.9rem;margin-top:0.3rem;">Escaneie para acessar</div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
